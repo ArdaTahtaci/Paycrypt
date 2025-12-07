@@ -1,0 +1,15 @@
+# Ignore all environment files anywhere in the repo
+*.env
+*.env.local
+**/.env*
+.dist
+node_modules
+.DS_Store
+.vscode
+npm-debug.log*
+yarn-error.log*
+lerna-debug.log*
+core-backend/build
+core-backend/dist
+client/build
+client/dist

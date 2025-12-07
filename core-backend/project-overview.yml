@@ -1,0 +1,171 @@
+# Project Overview (ETHWarsaw Hackathon Backend)
+# Purpose: High-level architecture & implementation plan
+
+project:
+  name: ethwarsaw-hackathon-backend
+  stage: mvp
+  owners:
+    - you
+    - a friend (pair-programmer)
+  description: >-
+    Minimal, fast-to-ship backend for an influencer/payments/reporting product.
+    Built as a modular monolith in Node.js + TypeScript with Express and SQLite.
+    Clean separation by domain modules (auth, users, invoices, payments, reporting, compliance)
+    so we can scale into microservices post-hackathon if needed.
+
+motivation:
+  goals:
+    - deliver a working demo within hackathon constraints
+    - keep cognitive load low (no Docker, no message bus, no heavy ORM)
+    - enable future growth: swap SQLite→Postgres, extract modules into services
+  non_goals:
+    - premature microservices
+    - heavy infra (K8s, NATS/RabbitMQ) during MVP
+
+stack:
+  language: TypeScript
+  runtime: Node.js >= 18
+  framework: Express 4
+  validation: Zod
+  auth: JWT (HS256)
+  crypto: bcryptjs
+  database:
+    engine: SQLite (better-sqlite3)
+    file: ./data/app.db
+  logging: morgan (http), console (app)
+  docs: Swagger UI (OpenAPI 3.0) at /docs
+  rate_limit:
+    global: 200 requests / 15 minutes per IP
+
+structure:
+  monorepo: false
+  app_root: ./
+  src_layout:
+    - src/index.ts # bootstrap + routes mounting (+ rate limit + swagger)
+    - src/shared/env.ts # config (PORT, JWT_SECRET, DB_FILE)
+    - src/shared/db.ts # sqlite connection + migrations (incl. refresh_tokens)
+    - src/shared/error.ts # HttpError + errorHandler
+    - src/shared/ids.ts # simple cuid generator
+    - src/modules/auth/* # JWT + refresh tokens (opaque)
+    - src/modules/users/*
+    - src/modules/invoices/*
+    - src/modules/payments/*
+
+runtime:
+  http:
+    port: ${PORT:-3000}
+    base_url: http://localhost:${PORT}
+    health: /healthz
+  env:
+    - PORT
+    - JWT_SECRET
+    - DB_FILE
+
+security:
+  auth:
+    scheme: JWT (access)
+    issuer: ethwarsaw-backend
+    access_token_ttl: 1h
+  refresh_tokens:
+    type: opaque tokens stored server-side in DB (table: refresh_tokens)
+    ttl: 7d
+    rotation: one-time use (rotate on /auth/refresh)
+  rbac:
+    roles: [USER, ADMIN]
+    guards:
+      - users.list -> ADMIN only
+  data_protection:
+    password_hashing: bcryptjs (saltRounds=10)
+
+modules:
+  auth:
+    endpoints:
+      - POST /auth/register (email, password) -> { token, refreshToken, refreshExpiresAt }
+      - POST /auth/login (email, password) -> { token, refreshToken, refreshExpiresAt }
+      - POST /auth/refresh { refreshToken } -> rotates and returns new tokens
+      - POST /auth/logout { refreshToken? } -> optionally revoke a refresh token
+      - GET  /auth/me -> { user: { sub, role } }
+  users:
+    endpoints:
+      - GET /users (ADMIN) -> list users
+  invoices:
+    model:
+      - id, org_id?, number (unique), amount_cents, currency, status[DRAFT|SENT|PAID|CANCELED]
+    endpoints:
+      - POST /invoices { amountCents, currency, orgId? } -> create DRAFT
+      - GET  /invoices -> list
+      - POST /invoices/:id/send -> mark SENT
+      - POST /invoices/:id/mark-paid -> mark PAID
+  payments:
+    model:
+      - id, provider, provider_ref, amount_cents, currency, status[PENDING|AUTHORIZED|SETTLED|FAILED], invoice_id?
+    endpoints:
+      - POST /payments/intent { amountCents, currency, provider, invoiceId? } -> create PENDING intent
+      - POST /payments/webhook/mock { providerRef } -> mark SETTLED (+invoice PAID)
+
+ai_agent:
+  note: its gonna be made by different developer much after .. 
+  # plan:
+  #   language: python
+  #   framework: flask (or fastapi)
+  #   integration:
+  #     - express -> agent: synchronous HTTP calls (fetch/axios)
+  #     - optional -> webhook from agent back to express for async jobs
+  #   payload_contract:
+  #     request:
+  #       - task: string
+  #       - context: object
+  #     response:
+  #       - status: success|error
+  #       - result: object|string
+  # note: Keep agent stateless; attach IDs so results can be reconciled with invoices/payments/reporting.
+
+persistence:
+  sqlite:
+    migrations:
+      - _migrations table to track applied migrations
+      - users, invoices, payments, audit_logs, refresh_tokens
+  migration_strategy:
+    - programmatic migrations run at startup (ensureMigrations)
+    - no destructive ops during hackathon
+
+observability:
+  logging:
+    http: morgan: dev
+    app: console.log for key actions (auth, invoice create, payment settle)
+  metrics: out-of-scope for MVP (add later if needed)
+
+api_contract:
+  auth_header: "Authorization: Bearer <token>"
+  content_type: application/json
+  error_shape:
+    - { error: string }
+  docs:
+    openapi_3:
+      url: /docs
+      includes:
+        - /auth: register, login, refresh, logout, me
+        - /invoices: list, create, send, mark-paid
+        - /payments: intent, webhook/mock
+
+scaling_path:
+  step_1: swap SQLite -> Postgres (knex/prisma or direct pg) post-hackathon
+  step_2: add a message bus (NATS/RabbitMQ) if async workflows intensify
+  step_3: extract payments & request-integrations into separate services
+  step_4: add OpenTelemetry + Prometheus + structured logs (pino)
+  note: not for mvp .. 
+
+checklist:
+  - [x] Add rate limiting (express-rate-limit)
+  - [x] Add refresh tokens (opaque, rotated)
+  - [x] Add OpenAPI (swagger-ui-express)
+  - [ ] Add reporting module (aggregations)
+  - [ ] Add compliance stubs (KYC flags, audit logs)
+  - [ ] Write a few e2e tests with supertest
+  # - [ ] Wire AI agent (HTTP integration)
+
+notes:
+  tradeoffs:
+    - Raw SQL via better-sqlite3 keeps control & speed; fewer abstractions to learn
+    - JWT with HS256 is enough for MVP; rotate secrets in prod
+    - Keeping modules under one process simplifies delivery during hackathon

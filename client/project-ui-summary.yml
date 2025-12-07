@@ -1,0 +1,123 @@
+# FreelanceChain - UI Development Summary
+# ETH Warsaw Hackathon Project
+
+## 🎯 Project Overview
+project_name: "FreelanceChain"
+tagline: "Web3 Payment Infrastructure for Creators"
+purpose: "Simplify crypto payments for freelancers and creators using Request Network's on-chain invoicing"
+
+## 🏗️ Architecture Summary
+frontend:
+  old_client: "client-test/ (React + Create React App)"
+  new_client: "client/ (Vite + TypeScript + Tailwind)"
+  tech_stack:
+    - "React 19 with TypeScript"
+    - "Vite for build tooling"
+    - "Tailwind CSS v4 for styling"
+    - "Web3 wallet integration (wagmi + RainbowKit)"
+
+backend:
+  location: "core-backend/"
+  status: "✅ PRODUCTION READY - DO NOT MODIFY"
+  tech_stack:
+    - "Node.js + TypeScript + Express"
+    - "Request Network V2 API integration"
+    - "SQLite database with automated reconciliation"
+    - "WebSocket real-time updates"
+
+## 🔐 Authentication System (Backend Complete)
+auth_flows:
+  web3_users:
+    method: "Sign-In with Ethereum (SIWE)"
+    wallet_types: "Personal wallet (MetaMask, WalletConnect, etc.)"
+    status: "✅ Implemented"
+  
+  email_users:
+    method: "Email + Password"
+    wallet_type: "Custodial wallet (server-managed)"
+    upgrade_path: "Can connect personal wallet later"
+    status: "✅ Implemented"
+
+## 💰 Payment System (Backend Complete)
+payment_flow:
+  invoice_creation: "✅ Request Network V2 API"
+  payment_processing: "✅ On-chain via smart contracts"
+  status_tracking: "✅ Automated reconciliation worker"
+  supported_currencies: ["ETH", "USDC", "USDT"]
+  networks: ["Ethereum Mainnet", "Base", "Polygon", "Arbitrum"]
+
+## 🎨 UI/UX Requirements
+design_philosophy: "Apple-inspired minimalism with Web3 functionality"
+target_users:
+  - "Tech-savvy freelancers"
+  - "Crypto-native creators" 
+  - "Traditional freelancers exploring Web3"
+
+key_pages:
+  authentication:
+    - "Login/Register (dual auth)"
+    - "Wallet connection flow"
+  
+  dashboard:
+    - "Invoice management"
+    - "Payment history"
+    - "Wallet overview"
+  
+  payments:
+    - "Invoice creation form"
+    - "Payment page (public)"
+    - "Status tracking"
+
+## 🎯 UI Development Goals
+primary_objectives:
+  - "Create stunning, professional interface"
+  - "Implement Request Network green theme"
+  - "Apple-style smooth animations and interactions"
+  - "Mobile-first responsive design"
+  - "Accessible and user-friendly Web3 onboarding"
+
+backend_integration:
+  - "Use existing API endpoints (no modifications needed)"
+  - "Implement real-time WebSocket updates"
+  - "Handle wallet connection states properly"
+  - "Display payment status updates"
+
+## 🚀 Current Status
+backend: "✅ COMPLETE - Request Network integration working"
+old_frontend: "✅ FUNCTIONAL - Basic React implementation"
+new_frontend: "🎨 IN PROGRESS - Professional UI redesign"
+
+## 📋 Next Steps for UI Developer
+1. "Apply Request Network green theme with Apple aesthetics"
+2. "Build component library with consistent design system"
+3. "Implement responsive layouts for all key pages"
+4. "Add smooth animations and micro-interactions"
+5. "Test wallet integration flows"
+6. "Optimize for mobile experience"
+
+## 🔗 Important Endpoints (Already Built)
+auth_api:
+  - "POST /auth/login (email)"
+  - "POST /auth/register (email)"
+  - "POST /auth/wallet-login (SIWE)"
+  - "POST /auth/connect-wallet (upgrade)"
+  - "GET /auth/me"
+
+billing_api:
+  - "POST /invoices (create)"
+  - "GET /invoices (list)"
+  - "GET /payments/:requestId/params"
+  - "GET /payments/:requestId/instructions"
+
+## 🎨 Design Notes
+colors: "Request Network green (#00D4AA) + Apple-inspired grays and whites"
+typography: "SF Pro Display style (system fonts)"
+components: "Glass morphism, subtle shadows, rounded corners"
+animations: "Smooth, purposeful, 60fps"
+layout: "Clean, spacious, content-focused"
+
+## ⚠️ Important Notes
+- "Backend is production-ready - DO NOT modify core-backend/"
+- "All payment logic is implemented and tested"
+- "Focus purely on UI/UX improvements"
+- "Existing client-test/ can be used as reference for functionality"
