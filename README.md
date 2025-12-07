@@ -182,12 +182,4 @@ POST /auth/register-wallet  # wallet signature login
 
 ---
 
-# Contact & Links
-
-* GitHub: *add link*
-* Demo video: *add link*
-* Notion documentation: *add link*
-
----
-
 Paycrypt aims to bring **transparent, crypto-native invoicing** to everyday creators — combining Web2 convenience with Web3 verifiability.
