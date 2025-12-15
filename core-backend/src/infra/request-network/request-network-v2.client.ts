@@ -180,8 +180,8 @@ interface RequestV2Response {
 //                 reason: reason,
 //                 invoiceNumber: invoiceNumber,
 //                 dueDate: dueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-//                 createdWith: 'FreelanceChain',
-//                 builderId: 'freelancechain',
+//                 createdWith: 'Paycrypt',
+//                 builderId: 'Paycrypt',
 //                 ...metadata
 //             },
 //             signer: {
@@ -196,7 +196,7 @@ interface RequestV2Response {
 //         const response = await axios.post(`${REQUEST_API_V2_BASE}/requests`, requestPayload, {
 //             headers: {
 //                 'Content-Type': 'application/json',
-//                 'User-Agent': 'FreelanceChain/1.0'
+//                 'User-Agent': 'Paycrypt/1.0'
 //             },
 //             timeout: 30000 // 30 second timeout
 //         });
@@ -307,7 +307,7 @@ export async function getRequestV2PaymentStatus(requestId: string): Promise<{
         const response = await axios.get(`${BASE_URL}/requests/${requestId}`, {
             headers: {
                 'Content-Type': 'application/json',
-                'User-Agent': 'FreelanceChain/1.0'
+                'User-Agent': 'Paycrypt/1.0'
             },
             timeout: 15000 // 15 second timeout
         });

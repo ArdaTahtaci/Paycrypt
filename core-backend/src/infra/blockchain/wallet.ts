@@ -151,7 +151,7 @@ export function generateSiweMessage(walletAddress: string, nonce?: string): stri
     const siweMessage = new SiweMessage({
         domain: 'localhost:3000', // In production, use actual domain
         address: checksummedAddress,
-        statement: 'Sign in to FreelanceChain',
+        statement: 'Sign in to Paycrypt',
         uri: 'http://localhost:3000',
         version: '1',
         chainId: 1, // Ethereum mainnet

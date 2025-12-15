@@ -9,21 +9,15 @@ export default function Home() {
             {/* Hero Section */}
             <section
                 aria-labelledby="home-hero-title"
-                className="relative overflow-hidden bg-gradient-to-br from-gray-50 via-white to-green-50 py-20 lg:py-32"
+                className="relative overflow-hidden py-20 lg:py-32"
             >
-                {/* Background decorative elements */}
-                <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full blur-3xl" style={{ backgroundColor: 'rgba(0, 212, 170, 0.08)' }}></div>
-                    <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full blur-3xl" style={{ backgroundColor: 'rgba(0, 212, 170, 0.05)' }}></div>
-                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl" style={{ background: 'linear-gradient(to right, rgba(0, 212, 170, 0.03), transparent)' }}></div>
-                </div>
 
                 <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     {/* Main Hero Content */}
                     <div className="max-w-4xl mx-auto mb-16">
                         <h1
                             id="home-hero-title"
-                            className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight"
+                            className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-600 mb-6 leading-tight"
                         >
                             Get Paid Like a
                             <span className="block" style={{ color: '#00D4AA' }}>Pro Creator</span>
@@ -95,7 +89,7 @@ export default function Home() {
                 </div>
             </section>
 
-            {/* Why FreelanceChain Section */}
+            {/* Why Paycrypt Section */}
             <section
                 aria-labelledby="why-title"
                 className="py-20 lg:py-32 bg-white"
@@ -107,7 +101,7 @@ export default function Home() {
                             className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-6"
                         >
                             Why Choose
-                            <span className="block" style={{ color: '#00D4AA' }}>FreelanceChain?</span>
+                            <span className="block" style={{ color: '#00D4AA' }}>Paycrypt?</span>
                         </h2>
                         <p className="text-xl text-gray-600 max-w-3xl mx-auto">
                             Built for creators, by creators. Experience the future of payments today.

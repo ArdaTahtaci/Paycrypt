@@ -77,13 +77,7 @@ export default function Register() {
     const selectedCreator = creatorTypes.find(type => type.value === form.creatorType);
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-50 flex items-center justify-center p-4">
-            {/* Background decorative elements */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full blur-3xl" style={{ backgroundColor: 'rgba(0, 212, 170, 0.1)', animation: 'pulseRequest 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}></div>
-                <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full blur-3xl" style={{ backgroundColor: 'rgba(0, 212, 170, 0.05)' }}></div>
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl" style={{ background: 'linear-gradient(to right, rgba(0, 212, 170, 0.05), transparent)' }}></div>
-            </div>
+        <div className="min-h-screen flex items-center justify-center p-4">
 
             <div className="relative w-full max-w-md">
                 {/* Main Card */}
@@ -95,7 +89,7 @@ export default function Register() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                             </svg>
                         </div>
-                        <h1 className="heading-2 mb-2">Join FreelanceChain</h1>
+                        <h1 className="heading-2 mb-2">Join Paycrypt</h1>
                         <p className="text-small text-gray-500">Start getting paid in crypto today</p>
                     </div>
 

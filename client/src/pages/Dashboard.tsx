@@ -345,13 +345,13 @@ export default function Dashboard() {
                                         <div>
                                             <span className="text-black font-semibold">Managed Wallet</span>
                                             <span className="ml-2 px-3 py-1 rounded-full text-xs font-semibold bg-gray-200 text-gray-700 border border-gray-300">
-                                                FreelanceChain
+                                                Paycrypt
                                             </span>
                                         </div>
                                     </div>
                                     <p className="text-black font-mono text-sm break-all bg-white p-3 rounded-lg border border-gray-200">{u.managedWallet}</p>
                                     <p className="text-black text-sm mt-3 font-medium">
-                                        This wallet is managed by FreelanceChain. Invoice payments are received here.
+                                        This wallet is managed by Paycrypt. Invoice payments are received here.
                                     </p>
                                 </div>
                             )}

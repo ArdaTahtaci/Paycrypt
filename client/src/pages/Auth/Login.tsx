@@ -60,12 +60,7 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-50 flex items-center justify-center p-4">
-            {/* Background decorative elements */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full blur-3xl" style={{ backgroundColor: 'rgba(0, 212, 170, 0.1)', animation: 'pulseRequest 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}></div>
-                <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full blur-3xl" style={{ backgroundColor: 'rgba(0, 212, 170, 0.05)' }}></div>
-            </div>
+        <div className="min-h-screen flex items-center justify-center p-4">
 
             <div className="relative w-full max-w-md">
                 {/* Main Card */}
@@ -78,7 +73,7 @@ export default function Login() {
                             </svg>
                         </div>
                         <h1 className="heading-2 mb-2">Welcome back</h1>
-                        <p className="text-small text-gray-500">Sign in to your FreelanceChain account</p>
+                        <p className="text-small text-gray-500">Sign in to your Paycrypt account</p>
                     </div>
 
                     {/* Auth Type Selector */}

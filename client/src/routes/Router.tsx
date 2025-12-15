@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from "react";
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 
 // Providers & Context
@@ -48,19 +48,50 @@ function CheckoutLayout() {
 
 /** Ana uygulama – Header, Auth, SIWE destekli cüzdan */
 function MainLayout() {
+    const location = useLocation();
+    const showBackground = ['/', '/login', '/register'].includes(location.pathname);
+
     return (
         <AuthProvider>
             <WalletProvider mode="dashboard">
-                <Header />
-                <Toaster
-                    position="top-right"
-                    toastOptions={{ duration: 4000, style: { background: "#363636", color: "#fff" } }}
-                />
-                <main className="main-content">
-                    <Suspense fallback={<Loader />}>
-                        <Outlet />
-                    </Suspense>
-                </main>
+                {showBackground ? (
+                    <div className="relative min-h-screen">
+                        <div
+                            className="fixed inset-0"
+                            style={{
+                                backgroundImage: 'url(/bg1.png)',
+                                backgroundSize: 'cover',
+                                backgroundPosition: 'center',
+                                backgroundRepeat: 'no-repeat',
+                                filter: 'blur(8px)',
+                                zIndex: -1
+                            }}
+                        />
+                        <Header />
+                        <Toaster
+                            position="top-right"
+                            toastOptions={{ duration: 4000, style: { background: "#363636", color: "#fff" } }}
+                        />
+                        <main className="main-content">
+                            <Suspense fallback={<Loader />}>
+                                <Outlet />
+                            </Suspense>
+                        </main>
+                    </div>
+                ) : (
+                    <>
+                        <Header />
+                        <Toaster
+                            position="top-right"
+                            toastOptions={{ duration: 4000, style: { background: "#363636", color: "#fff" } }}
+                        />
+                        <main className="main-content">
+                            <Suspense fallback={<Loader />}>
+                                <Outlet />
+                            </Suspense>
+                        </main>
+                    </>
+                )}
             </WalletProvider>
         </AuthProvider>
     );
