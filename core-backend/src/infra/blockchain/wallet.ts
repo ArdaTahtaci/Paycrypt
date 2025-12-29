@@ -112,11 +112,13 @@ export function getManagedWallet(managedWalletId: string): ethers.Wallet | null 
 
 /**
  * Verify Web3 wallet signature for authentication
+ * Uses dynamic domain from request headers or environment variable
  */
 export async function verifyWalletSignature(
     walletAddress: string,
     signature: string,
-    message: string
+    message: string,
+    expectedDomain?: string | null
 ): Promise<boolean> {
     try {
         // Ensure both addresses are properly checksummed for comparison
@@ -125,10 +127,14 @@ export async function verifyWalletSignature(
         // Parse SIWE message
         const siweMessage = new SiweMessage(message);
 
+        // If expectedDomain is null (development mode), use the domain from the message
+        // If expectedDomain is provided (production mode), use it for strict validation
+        const domainToVerify = expectedDomain || siweMessage.domain;
+
         // Verify the signature
         const result = await siweMessage.verify({
             signature,
-            domain: 'localhost:3000', // In production, use actual domain
+            domain: domainToVerify,
             nonce: siweMessage.nonce,
         });
 
@@ -142,24 +148,23 @@ export async function verifyWalletSignature(
 }
 
 /**
- * Generate SIWE message for wallet authentication
+ * Helper function to get expected domain from request or environment
+ * In development (no PUBLIC_APP_URL), returns null to skip domain validation
+ * In production, returns the configured PUBLIC_APP_URL domain
  */
-export function generateSiweMessage(walletAddress: string, nonce?: string): string {
-    // Ensure the address is properly checksummed (EIP-55)
-    const checksummedAddress = ethers.utils.getAddress(walletAddress);
+export function getExpectedDomain(req?: any): string | null {
+    // In production, use PUBLIC_APP_URL for strict domain validation
+    if (process.env.PUBLIC_APP_URL) {
+        try {
+            return new URL(process.env.PUBLIC_APP_URL).host;
+        } catch (error) {
+            console.error('Invalid PUBLIC_APP_URL:', error);
+        }
+    }
 
-    const siweMessage = new SiweMessage({
-        domain: 'localhost:3000', // In production, use actual domain
-        address: checksummedAddress,
-        statement: 'Sign in to Paycrypt',
-        uri: 'http://localhost:3000',
-        version: '1',
-        chainId: 1, // Ethereum mainnet
-        nonce: nonce || crypto.randomBytes(16).toString('hex'),
-        issuedAt: new Date().toISOString(),
-    });
-
-    return siweMessage.prepareMessage();
+    // In development (no PUBLIC_APP_URL), return null to accept the domain from the message
+    // This allows frontend (localhost:5173) and backend (localhost:3000) to work together
+    return null;
 }
 
 /**

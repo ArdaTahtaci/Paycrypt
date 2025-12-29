@@ -1,0 +1,166 @@
+name: Refactor SIWE auth to client-side & fix MetaMask domain warning
+description: |
+  Move SIWE message construction to the client so that `domain` and `uri` come from the actual browser origin.
+  Keep current auth/session logic intact. Ensure server verification uses the same domain it sees (respecting proxies).
+  Goal is to eliminate the MetaMask "Suspicious sign-in request" warning while preserving existing behavior.
+
+constraints:
+  - Preserve existing routes and session behavior as much as possible.
+  - Do NOT change UI/UX copy or component structure beyond what's needed.
+  - Keep all environment variable names stable unless specified below.
+
+env_changes:
+  add:
+    - PUBLIC_APP_URL: "https://demo.yourdomain.com" # for prod; in dev use http://localhost:3000
+    - TRUST_PROXY: "1" # enables proxy headers if behind Vercel/CF/ngrok
+  notes: |
+    PUBLIC_APP_URL is used on the server to validate message.domain when AVAILABLE.
+    In dev, validation should use req headers (host/x-forwarded-host) to avoid hardcoding localhost.
+
+client_targets:
+  - src/**/auth/**.tsx
+  - src/**/hooks/**useSiwe*.ts
+  - src/**/services/**/siwe*.ts
+  - (Next.js) app/**/actions/*.ts or pages/api/* only for fetch calls (no message building here)
+  - (Vite/React) components handling "Sign in with Ethereum"
+
+server_targets:
+  - server/**/siwe*.ts
+  - api/**/siwe/* (Next.js routes or Express handlers)
+  - auth/session middleware and CSRF/nonce utils
+
+dependencies:
+  ensure:
+    - siwe@^2
+    - wagmi@latest OR viem@latest (whichever is already used)
+  optional:
+    - cookie + iron-session OR existing session lib (leave as-is)
+
+plan:
+  - Move SIWE message construction to client:
+    - domain := window.location.host
+    - uri    := window.location.origin
+    - version := "1"
+    - chainId := active chain id from wallet
+    - nonce := GET /api/siwe/nonce
+  - Keep server-side verification but make domain expectation dynamic:
+    - expectedDomain := PUBLIC_APP_URL?.host OR req.get('x-forwarded-host') OR req.get('host')
+    - trust proxy if behind Vercel/Cloudflare/ngrok
+  - Ensure nonce is single-use and stored server-side (existing logic OK).
+  - Return a session cookie/token exactly as before.
+
+edits:
+  - kind: replace-or-create
+    path: src/auth/siweClient.ts
+    language: typescript
+    content: |
+      import { SiweMessage } from 'siwe';
+
+      export async function buildSiweMessage(address: string, chainId: number, statement = 'Sign in with Ethereum.') {
+        const nonce = await fetch('/api/siwe/nonce', { credentials: 'include' }).then(r => r.text());
+        const domain = window.location.host;
+        const origin = window.location.origin;
+
+        const msg = new SiweMessage({
+          domain,
+          address,
+          statement,
+          uri: origin,
+          version: '1',
+          chainId,
+          nonce,
+          issuedAt: new Date().toISOString(),
+        });
+
+        return msg.prepareMessage();
+      }
+
+  - kind: patch
+    path: src/components/LoginWithWallet.tsx
+    language: typescript
+    instructions: |
+      - Where we previously created a SIWE message on the server or used a hardcoded domain, replace it:
+        1) Get signer/walletClient.
+        2) Read current chainId from the provider.
+        3) Call buildSiweMessage(address, chainId) from siweClient.ts.
+        4) Sign with walletClient.signMessage({ message }).
+        5) POST to /api/siwe/verify with { message, signature } JSON.
+      - Keep existing UI and error handling; only swap the message construction/sign flow.
+
+  - kind: patch
+    path: server/siwe/verify.ts
+    language: typescript
+    instructions: |
+      - Ensure Express/Next handler:
+        * If Express: app.set('trust proxy', process.env.TRUST_PROXY === '1');
+        * const host = req.get('x-forwarded-host') ?? req.get('host');
+        * const protocol = req.get('x-forwarded-proto') ?? req.protocol ?? 'https';
+        * const expectedDomainFromEnv = process.env.PUBLIC_APP_URL ? new URL(process.env.PUBLIC_APP_URL).host : null;
+        * const expectedDomain = expectedDomainFromEnv ?? host;
+      - Use SIWE verify with the same domain:
+        siweMessage.verify({
+          signature,
+          domain: expectedDomain,
+          nonce: storedNonce,
+          time: new Date().toISOString()
+        })
+      - Keep existing session issuance on success.
+      - In dev, allow localhost/port variations by relying on req host when PUBLIC_APP_URL is not set.
+
+  - kind: ensure
+    path: api/siwe/nonce.ts
+    language: typescript
+    content: |
+      // Return a server-stored, single-use nonce. Keep existing storage (DB/redis/session).
+      export default async function handler(req, res) {
+        const nonce = await createOrRotateNonce(req, res);
+        res.status(200).send(nonce);
+      }
+
+  - kind: ensure
+    path: api/siwe/verify.ts
+    language: typescript
+    content: |
+      import { SiweMessage } from 'siwe';
+
+      export default async function handler(req, res) {
+        try {
+          const { message, signature } = req.body;
+          const siwe = new SiweMessage(message);
+
+          // Resolve expected domain
+          const forwardedHost = req.headers['x-forwarded-host'] as string | undefined;
+          const host = forwardedHost ?? req.headers.host ?? '';
+          const envHost = process.env.PUBLIC_APP_URL ? new URL(process.env.PUBLIC_APP_URL).host : null;
+          const expectedDomain = envHost ?? host;
+
+          // Verify
+          const { data, success } = await siwe.verify({
+            signature,
+            domain: expectedDomain,
+            nonce: await readAndInvalidateNonce(req, res),
+          });
+
+          if (!success) return res.status(401).json({ ok: false });
+
+          // Issue session (preserve existing logic)
+          await createSessionForAddress(data.address, req, res);
+          return res.json({ ok: true });
+        } catch (e) {
+          return res.status(400).json({ ok: false, error: e?.message ?? 'verify_failed' });
+        }
+      }
+
+acceptance_criteria:
+  - SIWE message built in client uses `domain = window.location.host` and `uri = window.location.origin`.
+  - Server verifies against `expectedDomain` derived from env or request headers.
+  - No change to visible UI copy or routes.
+  - MetaMask warning no longer appears in demo.
+  - All existing auth-protected pages still work.
+
+notes:
+  - If using NextAuth SIWE:
+      * Set NEXTAUTH_URL to the public origin.
+      * In the authorize/siwe callback: `message.domain === new URL(process.env.NEXTAUTH_URL).host`.
+      * Keep the rest of NextAuth config unchanged.
+  - If behind a proxy (Vercel/Cloudflare/ngrok), keep `trust proxy` ON so `x-forwarded-*` headers are used.

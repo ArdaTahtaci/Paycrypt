@@ -9,7 +9,7 @@ import type { PropsWithChildren } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { BrowserProvider } from "ethers";
-import { SiweMessage } from "siwe"
+import { buildSiweMessage } from "../utils/siweClient";
 
 // ---- Types ----
 type AuthType = "email" | "wallet" | "hybrid";
@@ -156,24 +156,16 @@ const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
     );
 
     const getSiweForCurrentWallet = useCallback(async () => {
-        if (!window.ethereum) throw new Error("Wallet bulunamadı");
+        if (!window.ethereum) throw new Error("Wallet not found");
         const provider = new BrowserProvider(window.ethereum);
         const signer = await provider.getSigner();
         const address = await signer.getAddress();
         const { chainId } = await provider.getNetwork(); // bigint
 
-        const nonce = (crypto?.randomUUID?.() || String(Math.random())).replace(/-/g, "");
+        // Build SIWE message on client-side with proper domain/uri from browser
+        const message = await buildSiweMessage(address, Number(chainId), "Register my account with this wallet.");
 
-        const msg = new SiweMessage({
-            domain: "localhost:3000",
-            address,
-            statement: "Register my account with this wallet.",
-            uri: "http://localhost:3000",
-            version: "1",
-            chainId: Number(chainId),
-            nonce,
-        });
-        const message = msg.prepareMessage();
+        // Sign the message
         const signature = await signer.signMessage(message);
 
         return { address, message, signature };
@@ -245,20 +237,10 @@ const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
         const hex: string = await window.ethereum.request({ method: "eth_chainId" });
         const chainId = parseInt(hex, 16);
 
-        // 3) nonce
-        const nonce = (crypto?.randomUUID?.() || String(Math.random())).replace(/-/g, "");
+        // 3) Build SIWE message on client-side
+        const prepared = await buildSiweMessage(address, chainId, "Connect this wallet to my existing account.");
 
-        // 4) SIWE message
-        const msg = new SiweMessage({
-            domain: "localhost:3000",
-            address,
-            statement: "Connect this wallet to my existing account.",
-            uri: "http://localhost:3000",
-            version: "1",
-            chainId,
-            nonce,
-        });
-        const prepared = msg.prepareMessage();
+        // 4) Sign the message
         const signature = await signer.signMessage(prepared);
 
         // 5) Backend
@@ -277,23 +259,6 @@ const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
         return { success: true };
     }, []);
 
-    const generateSiweMessage = useCallback(
-        async (walletAddress: string): Promise<GenerateMessageResult> => {
-            try {
-                const { data } = await axios.post<{ message: string }>(
-                    `${API_BASE_URL}/auth/siwe-message`,
-                    { walletAddress }
-                );
-                return { success: true, message: data.message };
-            } catch (error: any) {
-                const message = error?.response?.data?.error || "Failed to generate message";
-                toast.error(message);
-                return { success: false, error: message };
-            }
-        },
-        []
-    );
-
     const value: AuthContextType = {
         user,
         loading,
@@ -302,7 +267,7 @@ const AuthProvider: React.FC<PropsWithChildren> = ({ children }) => {
         register,
         logout,
         registerWithWallet,
-        generateSiweMessage,
+        generateSiweMessage: async () => ({ success: false, error: "Deprecated - use client-side signing" }),
         linkWalletToAccount,
         isAuthenticated: !!user,
         isEmailUser: user?.authType === "email",

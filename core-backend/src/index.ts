@@ -29,6 +29,11 @@ async function bootstrap() {
 
     const app = express();
 
+    // Enable trust proxy for x-forwarded-* headers (Vercel, Cloudflare, ngrok, etc.)
+    if (process.env.TRUST_PROXY === '1') {
+        app.set('trust proxy', true);
+    }
+
     // Create HTTP server for WebSocket integration
     const httpServer = createServer(app);
 

@@ -1,16 +1,18 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
+import { SiweMessage } from 'siwe';
 import { db } from '../../../infra/database/db';
 import { cuid } from '../../../utils/ids';
 import { signJwt, authGuard } from '../services/jwt';
 import {
     createManagedWallet,
     verifyWalletSignature,
-    generateSiweMessage,
     connectWalletToUser,
-    getUserWalletInfo
+    getUserWalletInfo,
+    getExpectedDomain
 } from '../../../infra/blockchain/wallet';
+import { nonceStore } from '../services/nonce';
 
 
 export const authRouter = Router();
@@ -144,8 +146,19 @@ authRouter.post('/register-wallet', async (req, res) => {
 
         const { walletAddress, signature, message, creatorType } = parsed.data;
 
-        // Verify wallet signature
-        const isValidSignature = await verifyWalletSignature(walletAddress, signature, message);
+        // Parse SIWE message to get nonce
+        const siweMessage = new SiweMessage(message);
+
+        // Validate and consume nonce
+        if (!nonceStore.validateAndConsume(siweMessage.nonce)) {
+            return res.status(401).json({ error: 'Invalid or expired nonce' });
+        }
+
+        // Get expected domain from request
+        const expectedDomain = getExpectedDomain(req);
+
+        // Verify wallet signature with dynamic domain
+        const isValidSignature = await verifyWalletSignature(walletAddress, signature, message, expectedDomain);
         if (!isValidSignature) {
             return res.status(401).json({ error: 'Invalid wallet signature' });
         }
@@ -230,8 +243,19 @@ authRouter.post('/wallet-login', async (req, res) => {
 
         const { walletAddress, signature, message } = parsed.data;
 
-        // Verify wallet signature
-        const isValidSignature = await verifyWalletSignature(walletAddress, signature, message);
+        // Parse SIWE message to get nonce
+        const siweMessage = new SiweMessage(message);
+
+        // Validate and consume nonce
+        if (!nonceStore.validateAndConsume(siweMessage.nonce)) {
+            return res.status(401).json({ error: 'Invalid or expired nonce' });
+        }
+
+        // Get expected domain from request
+        const expectedDomain = getExpectedDomain(req);
+
+        // Verify wallet signature with dynamic domain
+        const isValidSignature = await verifyWalletSignature(walletAddress, signature, message, expectedDomain);
         if (!isValidSignature) {
             return res.status(401).json({ error: 'Invalid wallet signature' });
         }
@@ -273,8 +297,19 @@ authRouter.post('/connect-wallet', authGuard(), async (req, res) => {
         const { walletAddress, signature, message, chainId } = parsed.data;
         const userId = (req as any).user.sub;
 
-        // Verify wallet signature
-        const isValidSignature = await verifyWalletSignature(walletAddress, signature, message);
+        // Parse SIWE message to get nonce
+        const siweMessage = new SiweMessage(message);
+
+        // Validate and consume nonce
+        if (!nonceStore.validateAndConsume(siweMessage.nonce)) {
+            return res.status(401).json({ error: 'Invalid or expired nonce' });
+        }
+
+        // Get expected domain from request
+        const expectedDomain = getExpectedDomain(req);
+
+        // Verify wallet signature with dynamic domain
+        const isValidSignature = await verifyWalletSignature(walletAddress, signature, message, expectedDomain);
         if (!isValidSignature) {
             return res.status(401).json({ error: 'Invalid wallet signature' });
         }
@@ -309,15 +344,15 @@ authRouter.post('/connect-wallet', authGuard(), async (req, res) => {
 });
 
 
-// GENERATE SIWE MESSAGE
-authRouter.post('/siwe-message', (req, res) => {
-    const { walletAddress } = req.body;
-    if (!walletAddress) {
-        return res.status(400).json({ error: 'Wallet address required' });
+// GENERATE NONCE FOR SIWE
+authRouter.get('/siwe/nonce', (req, res) => {
+    try {
+        const nonce = nonceStore.generate();
+        res.json({ nonce });
+    } catch (error) {
+        console.error('Nonce generation error:', error);
+        res.status(500).json({ error: 'Failed to generate nonce' });
     }
-
-    const message = generateSiweMessage(walletAddress);
-    res.json({ message });
 });
 
 

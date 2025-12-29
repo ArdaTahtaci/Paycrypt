@@ -91,19 +91,22 @@ export function WalletProvider({
     const siweSignIn = useCallback(async () => {
         if (mode !== "dashboard") return;
         if (!address) throw new Error("Wallet not connected");
+        if (!chainId) throw new Error("Chain ID not available");
 
-        const { data } = await axios.post<{ message: string }>(`${API_BASE_URL}/auth/siwe-message`, {
-            walletAddress: address,
-        });
-        const signature = await signMessageAsync({ message: data.message });
+        // Import buildSiweMessage from utils
+        const { buildSiweMessage } = await import('../utils/siweClient');
+
+        // Build message client-side with proper domain
+        const message = await buildSiweMessage(address, chainId, 'Sign in with Ethereum to Paycrypt');
+        const signature = await signMessageAsync({ message });
 
         await axios.post(`${API_BASE_URL}/auth/wallet-login`, {
             walletAddress: address,
             signature,
-            message: data.message,
+            message,
         });
         // Token ve user set işlemlerini AuthContext'te yönetiyorsan burada sadece endpoint'e vurmak yeterli.
-    }, [mode, address, signMessageAsync]);
+    }, [mode, address, chainId, signMessageAsync]);
 
     // ---- legacy sendTransaction (window.ethereum üzerinden) ----
     const sendTransaction = useCallback(async (tx: {

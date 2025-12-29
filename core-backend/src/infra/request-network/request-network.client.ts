@@ -3,7 +3,7 @@
 // import { EthereumPrivateKeySignatureProvider } from '@requestnetwork/epk-signature';
 // import { ethers } from 'ethers';
 // import { getManagedWallet } from '../blockchain/wallet';
-// import { db } from '../database/db';
+import { db } from '../database/db';
 
 // // Request Network configuration for multi-chain support
 // const REQUEST_NODE_URL = 'https://gnosis.gateway.request.network/';
@@ -244,21 +244,21 @@
 //     }
 // }
 
-// /**
-//  * Helper to get the appropriate wallet address for a user
-//  */
-// export function getUserPaymentAddress(user: any): string | null {
-//     // For Web3 users, use their connected wallet
-//     if (user.auth_type === 'wallet' || user.auth_type === 'hybrid') {
-//         return user.wallet_address;
-//     }
+/**
+ * Helper to get the appropriate wallet address for a user
+ */
+export function getUserPaymentAddress(user: any): string | null {
+    // For Web3 users, use their connected wallet
+    if (user.auth_type === 'wallet' || user.auth_type === 'hybrid') {
+        return user.wallet_address;
+    }
 
-//     // For email users, get their managed wallet address
-//     if (user.managed_wallet_id) {
-//         const managedWallet = db.prepare('SELECT wallet_address FROM managed_wallets WHERE id = ?')
-//             .get(user.managed_wallet_id) as any;
-//         return managedWallet?.wallet_address || null;
-//     }
+    // For email users, get their managed wallet address
+    if (user.managed_wallet_id) {
+        const managedWallet = db.prepare('SELECT wallet_address FROM managed_wallets WHERE id = ?')
+            .get(user.managed_wallet_id) as any;
+        return managedWallet?.wallet_address || null;
+    }
 
-//     return null;
-// } 
+    return null;
+} 
